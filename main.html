@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Liga de Entrenadores - Ranking</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #16323a 0%, #0d1b21 45%, #0a1418 100%);
+    color: #e8eef0;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  #app { min-height: 100vh; }
+  .header {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 20px 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(10,20,24,0.9); backdrop-filter: blur(10px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #ffd66b, #ff9d3d); color: #3a2400; font-weight: 900; font-size: 18px; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 0.75rem; color: #8fa3ab; }
+  .nav { display: flex; gap: 8px; }
+  .nav-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03); color: #9fb0b8; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { background: rgba(255,214,107,0.14); border-color: rgba(255,214,107,0.5); color: #ffd66b; }
+  main { max-width: 720px; margin: 0 auto; padding: 18px 16px 0; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .hero-card {
+    border-radius: 20px; padding: 22px 20px;
+    background: linear-gradient(150deg, rgba(255,214,107,0.10), rgba(255,157,61,0.04));
+    border: 1px solid rgba(255,214,107,0.25);
+  }
+  .hero-title-row { display: flex; align-items: center; gap: 10px; }
+  .hero-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+  .hero-sub { color: #a9bac1; font-size: 0.9rem; margin-top: 8px; line-height: 1.5; }
+  .stats-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .stat-chip { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.25); padding: 8px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); }
+  .stat-value { font-weight: 800; font-size: 1.1rem; }
+  .stat-label { font-size: 0.7rem; color: #8fa3ab; }
+  .card { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 18px; }
+  .section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.01em; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .medal-grid { display: flex; flex-direction: column; gap: 10px; }
+  .medal-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(0,0,0,0.2); }
+  .medal-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .medal-req { font-size: 0.75rem; color: #8fa3ab; }
+  .medal-count-badge { margin-left: auto; font-weight: 800; background: rgba(255,255,255,0.06); padding: 2px 10px; border-radius: 20px; font-size: 0.85rem; }
+  .search-box { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.25); border-radius: 10px; padding: 6px 10px; border: 1px solid rgba(255,255,255,0.08); }
+  .search-input { background: transparent; border: none; outline: none; color: #e8eef0; font-size: 0.85rem; width: 130px; }
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #7f939b; padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  td { padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.92rem; }
+  .medal-pill { padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; }
+  .no-medal { color: #5a6a70; }
+  .empty-state { display: flex; align-items: center; gap: 10px; padding: 18px 10px; color: #8fa3ab; font-size: 0.88rem; }
+  .login-icon-row { display: flex; justify-content: center; margin-bottom: 8px; font-size: 22px; }
+  .muted { color: #8fa3ab; font-size: 0.85rem; line-height: 1.5; }
+  .muted-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #7f939b; }
+  .code-display { font-family: monospace; font-size: 1.05rem; color: #7ee0ff; margin-top: 2px; }
+  input, select, textarea {
+    padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(0,0,0,0.3); color: #fff; font-size: 0.92rem; width: 100%; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #ffd66b; }
+  .big-input { padding: 14px 16px; border-radius: 14px; font-size: 1.05rem; margin-bottom: 14px; font-family: monospace; text-align: center; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    padding: 13px 18px; border-radius: 14px; border: none; cursor: pointer;
+    background: linear-gradient(145deg, #ffd66b, #ff9d3d); color: #3a2400; font-weight: 800; font-size: 0.95rem;
+  }
+  .btn-small { width: auto; padding: 8px 14px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; }
+  .btn-ghost {
+    display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 12px; width: auto;
+    border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #c9d2d8; cursor: pointer; font-size: 0.85rem;
+  }
+  .btn-icon {
+    display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #c9d2d8; cursor: pointer; padding: 0;
+  }
+  .btn-icon.danger { color: #ff9d9d; }
+  .progress-row { display: flex; align-items: center; gap: 16px; }
+  .progress-big { font-size: 2.2rem; font-weight: 900; color: #ffd66b; min-width: 60px; text-align: center; }
+  .progress-track { height: 8px; border-radius: 20px; background: rgba(255,255,255,0.08); margin-top: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 20px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #7f939b; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .event-list { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+  .event-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(0,0,0,0.2); border-radius: 10px; font-size: 0.88rem; flex-wrap: wrap; }
+  .sub-nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sub-nav-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; width: auto;
+    border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); color: #9fb0b8; cursor: pointer; font-size: 0.82rem;
+  }
+  .sub-nav-btn.active { background: rgba(126,224,196,0.12); border-color: rgba(126,224,196,0.4); color: #7fe0c4; }
+  .event-admin-list { display: flex; flex-direction: column; gap: 10px; list-style: none; margin-top: 10px; }
+  .event-admin-item { padding: 12px; background: rgba(0,0,0,0.2); border-radius: 14px; }
+  .tag { font-size: 0.65rem; padding: 2px 8px; border-radius: 20px; margin-left: 6px; font-weight: 700; }
+  .participants-box { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px; }
+  .participant-row { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.03); padding: 6px 10px; border-radius: 8px; }
+  .db-code { font-family: monospace; font-size: 0.82rem; color: #ffd966; }
+  .form-card { display: flex; flex-direction: column; gap: 12px; background: rgba(0,0,0,0.2); padding: 14px; border-radius: 14px; margin-top: 10px; margin-bottom: 14px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 16px; right: 16px; max-width: 400px; margin: 0 auto;
+    padding: 12px 18px; border-radius: 14px; border: 1px solid; text-align: center; font-weight: 600; font-size: 0.88rem;
+    z-index: 50; transition: opacity 0.2s;
+  }
+  .toast.ok { background: #173d34; border-color: #5be8b8; }
+  .toast.error { background: #5c1f24; border-color: #ff8080; }
+  .account-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(0,0,0,0.2); border-radius: 12px; cursor: pointer; margin-bottom: 8px; }
+  .account-row:hover { background: rgba(255,255,255,0.05); }
+  .pin-badge { font-size: 0.68rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .pin-badge.locked { background: rgba(126,224,255,0.15); color: #7ee0ff; }
+  .pin-badge.open { background: rgba(255,255,255,0.06); color: #8fa3ab; }
+  .loading-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100vh; color: #8fa3ab; }
+  code { font-family: monospace; background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 6px; }
+  a.link { color: #7ee0ff; }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading-box">Cargando datos de la liga…</div></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   CONFIG — cambia esto antes de publicar
+   ============================================================ */
+var ADMIN_PASSWORD = 'liga2026';
+
+var MEDAL_TIERS = [
+  { id:'platino', label:'Platino', min:50, ring:'#cfefff', glow:'rgba(160,220,255,0.55)', text:'#0b3550' },
+  { id:'oro',     label:'Oro',     min:30, ring:'#ffd66b', glow:'rgba(255,196,60,0.55)',  text:'#4a3300' },
+  { id:'plata',   label:'Plata',   min:15, ring:'#d7dee6', glow:'rgba(190,200,210,0.55)', text:'#33383d' },
+  { id:'bronce',  label:'Bronce',  min:5,  ring:'#e0a26a', glow:'rgba(200,130,60,0.5)',   text:'#3d2410' },
+];
+
+var LOCAL_CACHE_KEY = 'liga_data_cache_v1';
+var SESSION_KEY = 'liga_trainer_session_v1';
+
+/* ============================================================
+   ESTADO GLOBAL
+   ============================================================ */
+var state = {
+  view: 'ranking',
+  data: { events: [], trainers: {}, participations: [], config: { contact: '' } },
+  loaded: false,
+  toast: null,
+  trainerCode: null,
+  trainerUnlocked: false,
+  trainerEditing: false,
+  adminAuthed: false,
+  adminTab: 'eventos',
+  eventEditingId: null,
+  expandedEventId: null,
+  csvImport: null,
+  txtTargetEventId: '',
+  accountQuery: '',
+  selectedAccountCode: null,
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function normalizeCode(raw) { return (raw || '').replace(/\D/g, ''); }
+function formatCode(digits) {
+  var d = normalizeCode(digits);
+  if (!d) return '';
+  return d.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+}
+function getMedal(count) {
+  for (var i = 0; i < MEDAL_TIERS.length; i++) if (count >= MEDAL_TIERS[i].min) return MEDAL_TIERS[i];
+  return null;
+}
+function nextMedal(count) {
+  var rev = MEDAL_TIERS.slice().reverse();
+  for (var i = 0; i < rev.length; i++) if (count < rev[i].min) return rev[i];
+  return null;
+}
+function uid(prefix) { return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+function todayISO() {
+  var n = new Date();
+  return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  var parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return parts[2] + '/' + parts[1] + '/' + parts[0];
+}
+function isFuture(iso) { return !!iso && iso >= todayISO(); }
+function isTrainer(code) { return state.data.trainers[code] || null; }
+
+function parseCSV(text) {
+  var rows = [], row = [], field = '', inQuotes = false;
+  var src = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (var i = 0; i < src.length; i++) {
+    var c = src[i];
+    if (inQuotes) {
+      if (c === '"') { if (src[i+1] === '"') { field += '"'; i++; } else inQuotes = false; }
+      else field += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return c.trim() !== ''; }); });
+}
+
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function notify(msg, kind) {
+  state.toast = { msg: msg, kind: kind || 'ok' };
+  renderToast();
+  window.clearTimeout(notify._t);
+  notify._t = window.setTimeout(function(){ state.toast = null; renderToast(); }, 3200);
+}
+
+/* ============================================================
+   PERSISTENCIA
+   ============================================================ */
+function normalizeData(d) {
+  d = d || {};
+  return {
+    events: Array.isArray(d.events) ? d.events : [],
+    trainers: (d.trainers && typeof d.trainers === 'object') ? d.trainers : {},
+    participations: Array.isArray(d.participations) ? d.participations : [],
+    config: d.config || { contact: '' },
+  };
+}
+function persistLocal() {
+  try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state.data)); } catch(e) {}
+}
+async function loadData() {
+  try {
+    var res = await fetch('data.json', { cache: 'no-store' });
+    if (res.ok) {
+      var json = await res.json();
+      state.data = normalizeData(json);
+      persistLocal();
+      state.loaded = true;
+      return;
+    }
+  } catch(e) { /* sin backend / abierto como archivo local */ }
+  try {
+    var cached = localStorage.getItem(LOCAL_CACHE_KEY);
+    if (cached) { state.data = normalizeData(JSON.parse(cached)); state.loaded = true; return; }
+  } catch(e) {}
+  state.data = normalizeData({});
+  state.loaded = true;
+}
+function saveAll() { persistLocal(); render(); }
+
+/* ============================================================
+   ICONOS (mínimos, inline SVG)
+   ============================================================ */
+function icon(name, size) {
+  size = size || 16;
+  var paths = {
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 4h3a1 1 0 0 1 1 1 5 5 0 0 1-4 5M7 4H4a1 1 0 0 0-1 1 5 5 0 0 0 4 5"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    shield: '<path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+    upload: '<path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/>',
+    file: '<path d="M14 3v5h5"/><path d="M6 3h8l5 5v13H6z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    users: '<circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M17 13c2.5 0 5 1.6 5 4"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 6l3 3M12.5 9.5l3 3"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"/>',
+  };
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'+(paths[name]||'')+'</svg>';
+}
+
+/* ============================================================
+   RENDER RAÍZ
+   ============================================================ */
+function render() {
+  var app = document.getElementById('app');
+  if (!state.loaded) { app.innerHTML = '<div class="loading-box">Cargando datos de la liga…</div>'; return; }
+  app.innerHTML = renderHeader() + '<main class="stack" id="mainArea">' + renderMain() + '</main>' + renderToastHtml();
+  bindGlobal();
+  bindViewSpecific();
+}
+function renderToast() {
+  var el = document.getElementById('toastBox');
+  if (!el) return;
+  el.outerHTML = renderToastHtml();
+}
+function renderToastHtml() {
+  if (!state.toast) return '<div id="toastBox"></div>';
+  return '<div id="toastBox" class="toast ' + (state.toast.kind === 'error' ? 'error' : 'ok') + '">' + esc(state.toast.msg) + '</div>';
+}
+
+function renderHeader() {
+  var items = [
+    { id: 'ranking', label: 'Ranking', icon: 'trophy' },
+    { id: 'entrenador', label: 'Mi perfil', icon: 'user' },
+    { id: 'admin', label: 'Admin', icon: 'shield' },
+  ];
+  var nav = items.map(function(it){
+    return '<button class="nav-btn ' + (state.view === it.id ? 'active' : '') + '" data-action="setView" data-view="' + it.id + '">' + icon(it.icon,16) + '<span>' + it.label + '</span></button>';
+  }).join('');
+  return '' +
+    '<header class="header">' +
+      '<div class="brand"><div class="brand-mark">&#11043;</div><div>' +
+        '<div class="brand-title">Liga de Entrenadores</div>' +
+        '<div class="brand-sub">Ranking de participación en eventos</div>' +
+      '</div></div>' +
+      '<nav class="nav">' + nav + '</nav>' +
+    '</header>';
+}
+
+function renderMain() {
+  if (state.view === 'ranking') return renderRanking();
+  if (state.view === 'entrenador') return renderTrainer();
+  if (state.view === 'admin') return renderAdmin();
+  return '';
+}
+
+/* ============================================================
+   RANKING (público)
+   ============================================================ */
+function computeCounts() {
+  var map = {};
+  state.data.participations.forEach(function(p){ map[p.trainerCode] = (map[p.trainerCode] || 0) + 1; });
+  return map;
+}
+function computeRanking() {
+  var counts = computeCounts();
+  var list = Object.keys(counts).map(function(code){
+    var t = state.data.trainers[code];
+    return { code: code, nick: (t && t.nick) ? t.nick : ('Entrenador ' + code.slice(-4)), count: counts[code] };
+  });
+  list.sort(function(a,b){ return b.count - a.count || a.nick.localeCompare(b.nick); });
+  return list;
+}
+
+function renderRanking() {
+  var ranking = computeRanking();
+  var top50 = ranking.slice(0, 50);
+  var medalCounts = MEDAL_TIERS.map(function(t, idx){
+    var upper = MEDAL_TIERS[idx - 1];
+    var n = ranking.filter(function(r){ return r.count >= t.min && (!upper || r.count < upper.min); }).length;
+    return { tier: t, n: n };
+  });
+
+  var medalHtml = medalCounts.map(function(m){
+    return '<div class="medal-card" style="box-shadow:0 0 0 1px '+m.tier.ring+'40, 0 8px 20px '+m.tier.glow+'">' +
+      '<div class="medal-dot" style="background:'+m.tier.ring+';box-shadow:0 0 18px '+m.tier.glow+'"></div>' +
+      '<div><div style="font-weight:700;color:'+m.tier.ring+'">'+m.tier.label+'</div><div class="medal-req">'+m.tier.min+'+ eventos</div></div>' +
+      '<div class="medal-count-badge">'+m.n+'</div>' +
+    '</div>';
+  }).join('');
+
+  return '' +
+    '<section class="hero-card">' +
+      '<div class="hero-title-row">'+icon('trophy',26)+'<h1 class="hero-title">Tabla de participación</h1></div>' +
+      '<p class="hero-sub">Cada evento asistido suma un punto. Los primeros 50 entrenadores más constantes aparecen aquí, junto con su medalla actual.</p>' +
+      '<div class="stats-row">' +
+        '<div class="stat-chip">'+icon('calendar',16)+'<div><div class="stat-value">'+state.data.events.length+'</div><div class="stat-label">Eventos registrados</div></div></div>' +
+        '<div class="stat-chip">'+icon('users',16)+'<div><div class="stat-value">'+Object.keys(state.data.trainers).length+'</div><div class="stat-label">Entrenadores</div></div></div>' +
+      '</div>' +
+    '</section>' +
+    '<section class="card"><h2 class="section-title">Sistema de medallas</h2><div class="medal-grid">'+medalHtml+'</div></section>' +
+    '<section class="card">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title" style="margin-bottom:0">Top 50 entrenadores</h2>' +
+        '<div class="search-box">'+icon('search',14)+'<input id="rankingSearch" class="search-input" placeholder="Buscar nick…"></div>' +
+      '</div>' +
+      '<div id="rankingTableWrap">' + renderRankingTable(top50, top50) + '</div>' +
+    '</section>';
+}
+
+function renderRankingTable(top50, filtered) {
+  if (filtered.length === 0) {
+    return '<div class="empty-state">'+icon('alert',20)+'<span>Todavía no hay participaciones registradas.</span></div>';
+  }
+  var rows = filtered.map(function(r){
+    var pos = top50.indexOf(r) + 1;
+    var medal = getMedal(r.count);
+    return '<tr>' +
+      '<td style="font-weight:700;color:'+(pos<=3?'#ffd66b':'#c9d2d8')+'">'+pos+'</td>' +
+      '<td>'+esc(r.nick)+'</td>' +
+      '<td style="text-align:right;font-variant-numeric:tabular-nums">'+r.count+'</td>' +
+      '<td style="text-align:center">'+(medal ? '<span class="medal-pill" style="color:'+medal.text+';background:'+medal.ring+'">'+medal.label+'</span>' : '<span class="no-medal">—</span>')+'</td>' +
+    '</tr>';
+  }).join('');
+  return '<div class="table-wrap"><table><thead><tr><th>#</th><th>Entrenador</th><th style="text-align:right">Eventos</th><th style="text-align:center">Medalla</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+/* ============================================================
+   ENTRENADOR
+   ============================================================ */
+function renderTrainer() {
+  var code = state.trainerCode;
+  var trainer = code ? state.data.trainers[code] : null;
+
+  if (!trainer) {
+    return '' +
+      '<section class="card" style="max-width:420px;margin:0 auto">' +
+        '<div class="login-icon-row">'+icon('key',22)+'</div>' +
+        '<h2 class="section-title" style="text-align:center">Ingresa con tu código de entrenador</h2>' +
+        '<p class="muted" style="text-align:center;margin-bottom:14px">Usa el mismo código de amigo que compartes en el juego. Si es tu primera vez, se creará tu perfil automáticamente.</p>' +
+        '<input id="trainerCodeInput" class="big-input" placeholder="0000 0000 0000">' +
+        '<button class="btn" data-action="loginTrainer">Ingresar '+icon('check',16)+'</button>' +
+      '</section>';
+  }
+
+  var participations = state.data.participations.filter(function(p){ return p.trainerCode === code; });
+  var count = participations.length;
+  var medal = getMedal(count);
+  var next = nextMedal(count);
+  var myEvents = participations.map(function(p){
+    return state.data.events.find(function(e){ return e.id === p.eventId; });
+  }).filter(Boolean).sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+
+  var eventsHtml = myEvents.length === 0
+    ? '<div class="empty-state">'+icon('alert',20)+'<span>Todavía no tienes eventos registrados. Pídele al organizador que registre tu código en el próximo evento.</span></div>'
+    : '<ul class="event-list">' + myEvents.map(function(ev){
+        return '<li class="event-item">'+icon('calendar',14)+'<span style="font-weight:600">'+esc(ev.name)+'</span><span class="muted">'+fmtDate(ev.date)+(ev.time?' · '+esc(ev.time):'')+'</span></li>';
+      }).join('') + '</ul>';
+
+  var hasPin = !!trainer.pin;
+  var editingUnlocked = state.trainerEditing && (!hasPin || state.trainerUnlocked);
+
+  var profileSection;
+  if (!state.trainerEditing) {
+    profileSection = '' +
+      '<div class="muted" style="margin-bottom:10px">Nick: <strong style="color:#fff">'+esc(trainer.nick || '(sin definir)')+'</strong></div>' +
+      '<button class="btn-ghost" data-action="startEditTrainer">'+icon('edit',14)+' Editar mis datos</button>';
+  } else if (hasPin && !state.trainerUnlocked) {
+    profileSection = '' +
+      '<p class="muted" style="margin-bottom:10px">Tu perfil está protegido con PIN. Ingrésalo para editar tus datos.</p>' +
+      '<input id="trainerPinUnlock" class="big-input" type="password" inputmode="numeric" placeholder="PIN" style="margin-bottom:8px">' +
+      '<button class="btn" data-action="unlockTrainerPin">Desbloquear '+icon('key',16)+'</button>' +
+      (state.data.config.contact ? '<a class="link" style="display:block;text-align:center;margin-top:12px;font-size:0.85rem" href="'+esc(buildContactLink(trainer))+'" target="_blank">¿Olvidaste tu PIN o alguien más cambió tus datos? Contacta al organizador</a>' :
+        '<p class="muted" style="text-align:center;margin-top:12px">¿Olvidaste tu PIN o alguien más cambió tus datos? Contacta al organizador de tu comunidad para recuperar tu cuenta.</p>') +
+      '<button class="btn-ghost" style="margin-top:10px" data-action="cancelEditTrainer">'+icon('x',14)+' Cancelar</button>';
+  } else {
+    profileSection = '' +
+      '<div class="field"><label>Nick (visible en el ranking)</label><input id="editNick" value="'+esc(trainer.nick||'')+'" placeholder="Tu nick del juego"></div>' +
+      '<div class="field"><label>Nombre (opcional)</label><input id="editName" value="'+esc(trainer.name||'')+'" placeholder="Nombre real (opcional)"></div>' +
+      '<div class="field"><label>Contacto para recibir premios</label><input id="editContact" value="'+esc(trainer.contact||'')+'" placeholder="WhatsApp, Instagram, correo…"></div>' +
+      '<div class="field"><label>PIN de seguridad ('+(hasPin?'cambiar':'opcional, protege tu perfil')+')</label><input id="editPin" type="password" inputmode="numeric" maxlength="6" placeholder="4 a 6 dígitos"></div>' +
+      (hasPin ? '<p class="muted" style="margin-top:-6px;margin-bottom:8px">Deja el PIN vacío para mantener el actual.</p>' : '') +
+      '<div style="display:flex;gap:8px"><button class="btn" data-action="saveTrainerProfile">'+icon('check',16)+' Guardar</button><button class="btn-ghost" data-action="cancelEditTrainer">'+icon('x',14)+' Cancelar</button></div>' +
+      (state.data.config.contact ? '<a class="link" style="display:block;margin-top:14px;font-size:0.85rem" href="'+esc(buildContactLink(trainer))+'" target="_blank">Enviar mis datos al organizador (para que se reflejen en el ranking público)</a>'
+        : '<p class="muted" style="margin-top:14px">Nota: para que estos cambios aparezcan en el ranking público, el organizador debe actualizarlos desde el panel Admin.</p>');
+  }
+
+  return '' +
+    '<section class="card"><div class="row-between">' +
+      '<div><div class="muted-label">Sesión activa</div><div class="code-display">'+formatCode(code)+'</div></div>' +
+      '<button class="btn-ghost" data-action="logoutTrainer">'+icon('logout',14)+' Salir</button>' +
+    '</div></section>' +
+    '<section class="card"><h2 class="section-title">Tu progreso</h2>' +
+      '<div class="progress-row"><div class="progress-big">'+count+'</div><div>' +
+        '<div style="font-weight:700">eventos asistidos</div>' +
+        (medal ? '<span class="medal-pill" style="color:'+medal.text+';background:'+medal.ring+'">Medalla '+medal.label+'</span>' : '<span class="muted">Aún sin medalla</span>') +
+      '</div></div>' +
+      (next ? '<div style="margin-top:14px"><div class="muted">Faltan '+(next.min-count)+' eventos para '+next.label+'</div><div class="progress-track"><div class="progress-fill" style="width:'+Math.min(100,(count/next.min)*100)+'%;background:'+next.ring+'"></div></div></div>' : '') +
+    '</section>' +
+    '<section class="card"><h2 class="section-title">Tus datos</h2>' + profileSection + '</section>' +
+    '<section class="card"><h2 class="section-title">Historial de eventos</h2>' + eventsHtml + '</section>';
+}
+
+function buildContactLink(trainer) {
+  var contact = (state.data.config.contact || '').trim();
+  if (!contact) return '#';
+  var text = 'Hola! Soy el entrenador ' + formatCode(trainer.code) + '. Mis datos: Nick: ' + (trainer.nick||'') + ' | Nombre: ' + (trainer.name||'') + ' | Contacto: ' + (trainer.contact||'');
+  var digitsOnly = contact.replace(/\D/g,'');
+  if (/^\+?\d{7,15}$/.test(contact.replace(/\s/g,''))) {
+    return 'https://wa.me/' + digitsOnly + '?text=' + encodeURIComponent(text);
+  }
+  if (contact.indexOf('@') > -1) {
+    return 'mailto:' + contact + '?subject=' + encodeURIComponent('Actualización de datos - ' + formatCode(trainer.code)) + '&body=' + encodeURIComponent(text);
+  }
+  return '#';
+}
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+function renderAdmin() {
+  if (!state.adminAuthed) {
+    return '' +
+      '<section class="card" style="max-width:380px;margin:0 auto">' +
+        '<div class="login-icon-row">'+icon('shield',22)+'</div>' +
+        '<h2 class="section-title" style="text-align:center">Acceso administrador</h2>' +
+        '<input id="adminPassInput" type="password" class="big-input" placeholder="Contraseña">' +
+        '<button class="btn" data-action="adminLogin">Entrar</button>' +
+      '</section>';
+  }
+
+  var tabs = [
+    { id: 'eventos', label: 'Eventos', icon: 'calendar' },
+    { id: 'csv', label: 'Importar CSV', icon: 'upload' },
+    { id: 'txt', label: 'Importar lista', icon: 'file' },
+    { id: 'cuentas', label: 'Cuentas', icon: 'users' },
+    { id: 'ajustes', label: 'Ajustes', icon: 'settings' },
+  ];
+  var nav = tabs.map(function(t){
+    return '<button class="sub-nav-btn '+(state.adminTab===t.id?'active':'')+'" data-action="setAdminTab" data-tab="'+t.id+'">'+icon(t.icon,14)+' '+t.label+'</button>';
+  }).join('');
+
+  var body = '';
+  if (state.adminTab === 'eventos') body = renderAdminEventos();
+  else if (state.adminTab === 'csv') body = renderAdminCsv();
+  else if (state.adminTab === 'txt') body = renderAdminTxt();
+  else if (state.adminTab === 'cuentas') body = renderAdminCuentas();
+  else if (state.adminTab === 'ajustes') body = renderAdminAjustes();
+
+  return '<div class="sub-nav">'+nav+'<button class="btn-ghost" style="margin-left:auto" data-action="adminLogout">'+icon('logout',14)+' Salir</button></div>' + body;
+}
+
+function renderAdminEventos() {
+  var events = state.data.events.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var editing = state.eventEditingId;
+  var editEvent = editing && editing !== 'new' ? state.data.events.find(function(e){ return e.id === editing; }) : null;
+
+  var formHtml = '';
+  if (editing) {
+    formHtml = '' +
+      '<div class="form-card">' +
+        '<div class="field"><label>Nombre del evento</label><input id="evName" value="'+esc(editEvent?editEvent.name:'')+'" placeholder="Ej: Community Day Julio"></div>' +
+        '<div class="two-col">' +
+          '<div class="field"><label>Fecha</label><input id="evDate" type="date" value="'+esc(editEvent?editEvent.date:todayISO())+'"></div>' +
+          '<div class="field"><label>Hora (opcional)</label><input id="evTime" type="time" value="'+esc(editEvent?editEvent.time||'':'')+'"></div>' +
+        '</div>' +
+        '<div class="field"><label>Notas (opcional)</label><input id="evNotes" value="'+esc(editEvent?editEvent.notes||'':'')+'" placeholder="Lugar, tipo de evento, etc."></div>' +
+        '<div style="display:flex;gap:8px">' +
+          '<button class="btn" data-action="saveEvent">'+icon('check',16)+' Guardar</button>' +
+          '<button class="btn-ghost" data-action="cancelEditEvent">'+icon('x',14)+' Cancelar</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  var listHtml = events.length === 0 ? '<div class="empty-state">'+icon('alert',20)+'<span>No hay eventos creados todavía.</span></div>' :
+    '<ul class="event-admin-list">' + events.map(function(ev){
+      var parts = state.data.participations.filter(function(p){ return p.eventId === ev.id; });
+      var open = state.expandedEventId === ev.id;
+      var future = isFuture(ev.date);
+      var partsHtml = parts.length === 0 ? '<div class="muted">Sin participantes registrados.</div>' :
+        parts.map(function(p){
+          return '<div class="participant-row"><span class="db-code">'+formatCode(p.trainerCode)+'</span><button class="btn-icon danger" data-action="removeParticipant" data-event="'+ev.id+'" data-code="'+p.trainerCode+'">'+icon('x',12)+'</button></div>';
+        }).join('');
+      return '' +
+        '<li class="event-admin-item">' +
+          '<div class="row-between">' +
+            '<div><div style="font-weight:700">'+esc(ev.name)+' <span class="tag" style="background:'+(future?'#1c3a2f':'#33323f')+';color:'+(future?'#7fe0c4':'#c6c1e6')+'">'+(future?'Futuro':'Pasado')+'</span></div>' +
+            '<div class="muted">'+fmtDate(ev.date)+(ev.time?' · '+esc(ev.time):'')+' · '+parts.length+' participantes</div></div>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button class="btn-icon" data-action="toggleEventParticipants" data-id="'+ev.id+'" title="Ver participantes">'+icon('users',14)+'</button>' +
+              '<button class="btn-icon" data-action="editEvent" data-id="'+ev.id+'" title="Editar">'+icon('edit',14)+'</button>' +
+              '<button class="btn-icon danger" data-action="deleteEvent" data-id="'+ev.id+'" title="Eliminar">'+icon('trash',14)+'</button>' +
+            '</div>' +
+          '</div>' +
+          (open ? '<div class="participants-box">'+partsHtml+'</div>' : '') +
+        '</li>';
+    }).join('') + '</ul>';
+
+  return '<section class="card"><div class="row-between"><h2 class="section-title" style="margin-bottom:0">Eventos ('+events.length+')</h2>' +
+    (!editing ? '<button class="btn btn-small" data-action="newEvent">'+icon('plus',14)+' Nuevo evento</button>' : '') +
+    '</div>' + formHtml + listHtml + '</section>';
+}
+
+function renderAdminCsv() {
+  var imp = state.csvImport;
+  var content = '';
+  if (imp) {
+    var groupsHtml = Object.keys(imp.groups).map(function(key){
+      var g = imp.groups[key];
+      var candidates = state.data.events.filter(function(e){ return e.date === g.date; });
+      var options = '<option value="__new__" '+(g.targetEventId==='__new__'?'selected':'')+'>+ Crear evento nuevo ("'+esc(g.name)+'")</option>' +
+        candidates.map(function(e){ return '<option value="'+e.id+'" '+(g.targetEventId===e.id?'selected':'')+'>'+esc(e.name)+' — '+fmtDate(e.date)+'</option>'; }).join('');
+      return '<div class="field"><label>'+esc(g.name)+' · '+fmtDate(g.date)+' ('+g.rows.length+' filas)</label>' +
+        '<select data-group="'+esc(key)+'" data-action="mapCsvGroup">'+options+'</select></div>';
+    }).join('');
+    content = '<div class="form-card">' +
+      '<div>'+imp.totalRows+' filas válidas detectadas'+(imp.invalid?', '+imp.invalid+' filas inválidas ignoradas':'')+'. Revisa a qué evento se asignará cada grupo:</div>' +
+      groupsHtml +
+      '<button class="btn" data-action="confirmCsvImport">'+icon('upload',16)+' Confirmar importación</button>' +
+    '</div>';
+  }
+  return '<section class="card"><h2 class="section-title">Importar CSV del escáner</h2>' +
+    '<p class="muted" style="margin-bottom:12px">Sube el archivo exportado desde la app de escaneo (columnas: Codigo, Nick, Evento, Fecha, Hora). Si varios organizadores escanean el mismo evento por separado, puedes importar cada CSV y las participaciones se sumarán sin duplicarse.</p>' +
+    '<input id="csvFileInput" type="file" accept=".csv,text/csv">' +
+    content +
+    '</section>';
+}
+
+function renderAdminTxt() {
+  var events = state.data.events.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var options = '<option value="">Selecciona un evento…</option><option value="__new__">+ Crear evento nuevo</option>' +
+    events.map(function(e){ return '<option value="'+e.id+'" '+(state.txtTargetEventId===e.id?'selected':'')+'>'+esc(e.name)+' — '+fmtDate(e.date)+'</option>'; }).join('');
+  var newEventFields = state.txtTargetEventId === '__new__' ?
+    '<div class="two-col"><div class="field"><label>Nombre del nuevo evento</label><input id="txtNewName"></div><div class="field"><label>Fecha</label><input id="txtNewDate" type="date" value="'+todayISO()+'"></div></div>' : '';
+  return '<section class="card"><h2 class="section-title">Importar lista de texto</h2>' +
+    '<p class="muted" style="margin-bottom:12px">Útil cuando solo tienes una lista de códigos (uno por línea, opcionalmente <code>codigo,nick</code>) para asignarlos a un evento específico.</p>' +
+    '<div class="field"><label>Evento destino</label><select id="txtTargetSelect" data-action="selectTxtEvent">'+options+'</select></div>' +
+    newEventFields +
+    '<div class="field"><label>Lista de códigos (uno por línea)</label><textarea id="txtListArea" style="min-height:140px;font-family:monospace" placeholder="0000 0000 0001, NickUno&#10;0000 0000 0002, NickDos"></textarea></div>' +
+    '<button class="btn" data-action="confirmTxtImport">'+icon('file',16)+' Importar a este evento</button>' +
+    '</section>';
+}
+
+function renderAdminCuentas() {
+  var q = state.accountQuery.trim().toLowerCase();
+  var all = Object.values(state.data.trainers);
+  var filtered = q ? all.filter(function(t){
+    return (t.nick||'').toLowerCase().indexOf(q) > -1 || t.code.indexOf(q.replace(/\D/g,'')) > -1;
+  }) : all;
+  filtered.sort(function(a,b){ return (b.updatedAt||0) - (a.updatedAt||0); });
+  filtered = filtered.slice(0, 30);
+
+  var listHtml = filtered.length === 0 ? '<div class="empty-state">'+icon('alert',20)+'<span>Sin resultados. Busca por nick o parte del código.</span></div>' :
+    filtered.map(function(t){
+      var count = state.data.participations.filter(function(p){ return p.trainerCode === t.code; }).length;
+      return '<div class="account-row" data-action="selectAccount" data-code="'+t.code+'">' +
+        '<div><div style="font-weight:700">'+esc(t.nick||'(sin nick)')+'</div><div class="muted" style="font-family:monospace">'+formatCode(t.code)+' · '+count+' eventos</div></div>' +
+        '<span class="pin-badge '+(t.pin?'locked':'open')+'">'+(t.pin?'Con PIN':'Sin PIN')+'</span>' +
+      '</div>';
+    }).join('');
+
+  var detail = '';
+  var sel = state.selectedAccountCode ? state.data.trainers[state.selectedAccountCode] : null;
+  if (sel) {
+    var count = state.data.participations.filter(function(p){ return p.trainerCode === sel.code; }).length;
+    detail = '' +
+      '<div class="form-card">' +
+        '<div class="row-between"><h3 style="font-weight:700">'+formatCode(sel.code)+'</h3><span class="pin-badge '+(sel.pin?'locked':'open')+'">'+(sel.pin?'Con PIN':'Sin PIN')+'</span></div>' +
+        '<div class="muted">'+count+' eventos participados</div>' +
+        '<div class="field"><label>Nick</label><input id="accNick" value="'+esc(sel.nick||'')+'"></div>' +
+        '<div class="field"><label>Nombre</label><input id="accName" value="'+esc(sel.name||'')+'"></div>' +
+        '<div class="field"><label>Contacto</label><input id="accContact" value="'+esc(sel.contact||'')+'"></div>' +
+        '<div class="field"><label>Nota interna (solo la ve el admin)</label><textarea id="accNote" placeholder="Ej: reportado por suplantación 12/07, verificado por WhatsApp">'+esc(sel.adminNote||'')+'</textarea></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn btn-small" data-action="saveAccountEdit">'+icon('check',14)+' Guardar cambios</button>' +
+          (sel.pin ? '<button class="btn-ghost" data-action="resetAccountPin">'+icon('key',14)+' Quitar PIN (recuperar cuenta)</button>' : '') +
+        '</div>' +
+        '<p class="muted" style="margin-top:4px">Si un entrenador reporta que le suplantaron la cuenta (cambiaron su nick/contacto sin su permiso), verifica su identidad por fuera de la web y luego corrige sus datos aquí. Si su perfil tiene PIN y no lo recuerda, usa "Quitar PIN" para que pueda configurar uno nuevo desde Mi Perfil.</p>' +
+      '</div>';
+  }
+
+  return '<section class="card">' +
+    '<h2 class="section-title">Cuentas y recuperación</h2>' +
+    '<div class="search-box" style="margin-bottom:12px"><input id="accountSearch" class="search-input" style="width:100%" placeholder="Buscar por nick o código…" value="'+esc(state.accountQuery)+'"></div>' +
+    listHtml + detail +
+    '</section>';
+}
+
+function renderAdminAjustes() {
+  var cfg = state.data.config;
+  return '' +
+    '<section class="card"><h2 class="section-title">Contacto del organizador</h2>' +
+      '<p class="muted" style="margin-bottom:10px">Se usa para el botón "Enviar mis datos al organizador" en Mi Perfil. Puede ser un número de WhatsApp (con código de país) o un correo.</p>' +
+      '<div class="field"><input id="adminContactInput" value="'+esc(cfg.contact||'')+'" placeholder="+56912345678 o contacto@correo.com"></div>' +
+      '<button class="btn btn-small" data-action="saveContact">'+icon('check',14)+' Guardar</button>' +
+    '</section>' +
+    '<section class="card"><h2 class="section-title">Publicar cambios (GitHub Pages)</h2>' +
+      '<p class="muted" style="margin-bottom:10px">Esta web guarda tus cambios en este navegador mientras trabajas. Para que el ranking público se actualice para todos, descarga <code>data.json</code> y reemplaza el archivo en tu repositorio de GitHub, luego confirma (commit) el cambio.</p>' +
+      '<button class="btn" data-action="exportJson">'+icon('upload',16)+' Descargar data.json actualizado</button>' +
+      '<p class="muted" style="margin-top:14px;margin-bottom:6px">También puedes cargar un data.json manualmente (por ejemplo para restaurar un respaldo o probar en local):</p>' +
+      '<input id="jsonFileInput" type="file" accept="application/json,.json">' +
+    '</section>';
+}
+
+/* ============================================================
+   ACCIONES
+   ============================================================ */
+var handlers = {
+  setView: function(btn) {
+    state.view = btn.dataset.view;
+    state.eventEditingId = null; state.expandedEventId = null; state.csvImport = null;
+    render();
+  },
+  loginTrainer: function() {
+    var raw = document.getElementById('trainerCodeInput').value;
+    var digits = normalizeCode(raw);
+    if (digits.length !== 12) { notify('El código debe tener 12 dígitos (formato 0000 0000 0000)', 'error'); return; }
+    if (!state.data.trainers[digits]) {
+      state.data.trainers[digits] = { code: digits, nick: '', name: '', contact: '', pin: '', adminNote: '', updatedAt: Date.now() };
+    }
+    state.trainerCode = digits;
+    try { localStorage.setItem(SESSION_KEY, digits); } catch(e) {}
+    persistLocal();
+    notify('¡Bienvenido/a!');
+    render();
+  },
+  logoutTrainer: function() {
+    state.trainerCode = null; state.trainerUnlocked = false; state.trainerEditing = false;
+    try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
+    render();
+  },
+  startEditTrainer: function() {
+    state.trainerEditing = true; state.trainerUnlocked = false;
+    render();
+  },
+  cancelEditTrainer: function() {
+    state.trainerEditing = false; state.trainerUnlocked = false;
+    render();
+  },
+  unlockTrainerPin: function() {
+    var pin = document.getElementById('trainerPinUnlock').value.trim();
+    var trainer = state.data.trainers[state.trainerCode];
+    if (pin && trainer.pin && pin === trainer.pin) {
+      state.trainerUnlocked = true; render();
+    } else {
+      notify('PIN incorrecto', 'error');
+    }
+  },
+  saveTrainerProfile: function() {
+    var code = state.trainerCode;
+    var trainer = state.data.trainers[code];
+    var nick = document.getElementById('editNick').value.trim();
+    var name = document.getElementById('editName').value.trim();
+    var contact = document.getElementById('editContact').value.trim();
+    var pin = document.getElementById('editPin').value.trim();
+    if (pin && (pin.length < 4 || pin.length > 6 || !/^\d+$/.test(pin))) {
+      notify('El PIN debe tener entre 4 y 6 dígitos', 'error'); return;
+    }
+    state.data.trainers[code] = Object.assign({}, trainer, {
+      nick: nick, name: name, contact: contact,
+      pin: pin ? pin : trainer.pin,
+      updatedAt: Date.now(),
+    });
+    state.trainerEditing = false; state.trainerUnlocked = false;
+    persistLocal();
+    notify('Datos guardados en este dispositivo');
+    render();
+  },
+  adminLogin: function() {
+    var pass = document.getElementById('adminPassInput').value;
+    if (pass === ADMIN_PASSWORD) { state.adminAuthed = true; render(); }
+    else notify('Contraseña incorrecta', 'error');
+  },
+  adminLogout: function() { state.adminAuthed = false; render(); },
+  setAdminTab: function(btn) {
+    state.adminTab = btn.dataset.tab; state.eventEditingId = null; state.csvImport = null; state.selectedAccountCode = null;
+    render();
+  },
+  newEvent: function() { state.eventEditingId = 'new'; render(); },
+  editEvent: function(btn) { state.eventEditingId = btn.dataset.id; render(); },
+  cancelEditEvent: function() { state.eventEditingId = null; render(); },
+  saveEvent: function() {
+    var name = document.getElementById('evName').value.trim();
+    var date = document.getElementById('evDate').value;
+    var time = document.getElementById('evTime').value;
+    var notes = document.getElementById('evNotes').value.trim();
+    if (!name || !date) { notify('Nombre y fecha son obligatorios', 'error'); return; }
+    if (state.eventEditingId === 'new') {
+      state.data.events.unshift({ id: uid('evt'), name: name, date: date, time: time, notes: notes, createdAt: Date.now() });
+      notify('Evento creado');
+    } else {
+      var ev = state.data.events.find(function(e){ return e.id === state.eventEditingId; });
+      ev.name = name; ev.date = date; ev.time = time; ev.notes = notes;
+      notify('Evento actualizado');
+    }
+    state.eventEditingId = null;
+    persistLocal(); render();
+  },
+  deleteEvent: function(btn) {
+    var id = btn.dataset.id;
+    var ev = state.data.events.find(function(e){ return e.id === id; });
+    if (!ev || !window.confirm('¿Eliminar "'+ev.name+'"? Se borrarán también sus participaciones.')) return;
+    state.data.events = state.data.events.filter(function(e){ return e.id !== id; });
+    state.data.participations = state.data.participations.filter(function(p){ return p.eventId !== id; });
+    persistLocal(); notify('Evento eliminado'); render();
+  },
+  toggleEventParticipants: function(btn) {
+    var id = btn.dataset.id;
+    state.expandedEventId = state.expandedEventId === id ? null : id;
+    render();
+  },
+  removeParticipant: function(btn) {
+    var eventId = btn.dataset.event, code = btn.dataset.code;
+    state.data.participations = state.data.participations.filter(function(p){ return !(p.eventId === eventId && p.trainerCode === code); });
+    persistLocal(); notify('Participación eliminada'); render();
+  },
+  mapCsvGroup: function(sel) {
+    var key = sel.dataset.group;
+    state.csvImport.groups[key].targetEventId = sel.value;
+  },
+  confirmCsvImport: function() {
+    var imp = state.csvImport;
+    if (!imp) return;
+    var eventosCreados = 0, participacionesNuevas = 0, duplicados = 0;
+    Object.keys(imp.groups).forEach(function(key){
+      var g = imp.groups[key];
+      var ev;
+      if (g.targetEventId === '__new__') {
+        ev = { id: uid('evt'), name: g.name, date: g.date, time: g.rows[0].hora || '', notes: '', createdAt: Date.now() };
+        state.data.events.unshift(ev);
+        eventosCreados++;
+      } else {
+        ev = state.data.events.find(function(e){ return e.id === g.targetEventId; });
+      }
+      g.rows.forEach(function(row){
+        if (!state.data.trainers[row.codigo]) {
+          state.data.trainers[row.codigo] = { code: row.codigo, nick: row.nick||'', name:'', contact:'', pin:'', adminNote:'', updatedAt: Date.now() };
+        } else if (row.nick && !state.data.trainers[row.codigo].nick) {
+          state.data.trainers[row.codigo].nick = row.nick;
+        }
+        var already = state.data.participations.some(function(p){ return p.eventId === ev.id && p.trainerCode === row.codigo; });
+        if (already) { duplicados++; return; }
+        state.data.participations.push({ trainerCode: row.codigo, eventId: ev.id, addedAt: Date.now() });
+        participacionesNuevas++;
+      });
+    });
+    state.csvImport = null;
+    persistLocal();
+    notify('Importado: '+eventosCreados+' eventos nuevos, '+participacionesNuevas+' participaciones, '+duplicados+' ya existían');
+    render();
+  },
+  selectTxtEvent: function(sel) { state.txtTargetEventId = sel.value; render(); },
+  confirmTxtImport: function() {
+    var targetId = state.txtTargetEventId;
+    var ev;
+    if (!targetId) { notify('Selecciona un evento destino', 'error'); return; }
+    if (targetId === '__new__') {
+      var name = document.getElementById('txtNewName').value.trim();
+      var date = document.getElementById('txtNewDate').value;
+      if (!name || !date) { notify('Completa nombre y fecha del nuevo evento', 'error'); return; }
+      ev = { id: uid('evt'), name: name, date: date, time: '', notes: '', createdAt: Date.now() };
+      state.data.events.unshift(ev);
+    } else {
+      ev = state.data.events.find(function(e){ return e.id === targetId; });
+    }
+    var text = document.getElementById('txtListArea').value;
+    if (!text.trim()) { notify('Pega o escribe la lista de códigos', 'error'); return; }
+    var lines = text.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    var nuevas=0, duplicadas=0, invalidas=0;
+    lines.forEach(function(line){
+      var parts = line.split(',');
+      var codigo = normalizeCode(parts[0]);
+      var nick = parts.slice(1).join(',').trim();
+      if (codigo.length !== 12) { invalidas++; return; }
+      if (!state.data.trainers[codigo]) {
+        state.data.trainers[codigo] = { code: codigo, nick: nick||'', name:'', contact:'', pin:'', adminNote:'', updatedAt: Date.now() };
+      } else if (nick && !state.data.trainers[codigo].nick) {
+        state.data.trainers[codigo].nick = nick;
+      }
+      var already = state.data.participations.some(function(p){ return p.eventId === ev.id && p.trainerCode === codigo; });
+      if (already) { duplicadas++; return; }
+      state.data.participations.push({ trainerCode: codigo, eventId: ev.id, addedAt: Date.now() });
+      nuevas++;
+    });
+    state.txtTargetEventId = '';
+    persistLocal();
+    notify('Agregadas '+nuevas+' participaciones a "'+ev.name+'" ('+duplicadas+' ya existían, '+invalidas+' inválidas)');
+    render();
+  },
+  selectAccount: function(row) { state.selectedAccountCode = row.dataset.code; render(); },
+  saveAccountEdit: function() {
+    var code = state.selectedAccountCode;
+    var t = state.data.trainers[code];
+    t.nick = document.getElementById('accNick').value.trim();
+    t.name = document.getElementById('accName').value.trim();
+    t.contact = document.getElementById('accContact').value.trim();
+    t.adminNote = document.getElementById('accNote').value.trim();
+    t.updatedAt = Date.now();
+    persistLocal(); notify('Cuenta actualizada'); render();
+  },
+  resetAccountPin: function() {
+    var code = state.selectedAccountCode;
+    if (!window.confirm('¿Quitar el PIN de este entrenador? Podrá configurar uno nuevo la próxima vez que edite su perfil.')) return;
+    state.data.trainers[code].pin = '';
+    persistLocal(); notify('PIN eliminado. El entrenador puede configurar uno nuevo.'); render();
+  },
+  saveContact: function() {
+    state.data.config.contact = document.getElementById('adminContactInput').value.trim();
+    persistLocal(); notify('Contacto guardado'); render();
+  },
+  exportJson: function() {
+    var blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, 'data.json');
+    notify('data.json descargado. Reemplázalo en tu repositorio y súbelo (commit) para publicar los cambios.');
+  },
+};
+
+/* ============================================================
+   BINDING DE EVENTOS
+   ============================================================ */
+function bindGlobal() {
+  var app = document.getElementById('app');
+  app.onclick = function(e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.dataset.action;
+    if (handlers[action]) handlers[action](el, e);
+  };
+  app.onchange = function(e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.dataset.action;
+    if (action === 'mapCsvGroup' || action === 'selectTxtEvent') handlers[action](el, e);
+  };
+}
+
+function bindViewSpecific() {
+  if (state.view === 'ranking') {
+    var input = document.getElementById('rankingSearch');
+    if (input) {
+      input.addEventListener('input', function(){
+        var ranking = computeRanking();
+        var top50 = ranking.slice(0, 50);
+        var q = input.value.trim().toLowerCase();
+        var filtered = q ? top50.filter(function(r){ return r.nick.toLowerCase().indexOf(q) > -1; }) : top50;
+        document.getElementById('rankingTableWrap').innerHTML = renderRankingTable(top50, filtered);
+      });
+    }
+  }
+  if (state.view === 'admin' && state.adminAuthed) {
+    if (state.adminTab === 'csv') {
+      var csvInput = document.getElementById('csvFileInput');
+      if (csvInput) csvInput.addEventListener('change', function(e){
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          var rows = parseCSV(String(reader.result));
+          if (rows.length === 0) { notify('El archivo está vacío o no se pudo leer', 'error'); return; }
+          var header = rows[0].map(function(h){ return h.trim().toLowerCase(); });
+          var idx = {
+            codigo: header.findIndex(function(h){ return h.indexOf('codigo') > -1 || h.indexOf('código') > -1; }),
+            nick: header.findIndex(function(h){ return h.indexOf('nick') > -1; }),
+            evento: header.findIndex(function(h){ return h.indexOf('evento') > -1; }),
+            fecha: header.findIndex(function(h){ return h.indexOf('fecha') > -1; }),
+            hora: header.findIndex(function(h){ return h.indexOf('hora') > -1; }),
+          };
+          if (idx.codigo === -1) { notify('No se encontró la columna "Codigo" en el CSV', 'error'); return; }
+          var dataRows = rows.slice(1).map(function(r){
+            return {
+              codigo: normalizeCode(r[idx.codigo]||''),
+              nick: idx.nick>-1 ? (r[idx.nick]||'').trim() : '',
+              evento: idx.evento>-1 ? (r[idx.evento]||'').trim() : '',
+              fecha: idx.fecha>-1 ? (r[idx.fecha]||'').trim() : '',
+              hora: idx.hora>-1 ? (r[idx.hora]||'').trim() : '',
+            };
+          }).filter(function(r){ return r.codigo.length === 12 && r.evento && r.fecha; });
+          var invalid = (rows.length - 1) - dataRows.length;
+          var groups = {};
+          dataRows.forEach(function(r){
+            var key = r.evento + '|' + r.fecha;
+            if (!groups[key]) {
+              var existing = state.data.events.find(function(e){ return e.name.toLowerCase()===r.evento.toLowerCase() && e.date===r.fecha; });
+              groups[key] = { name: r.evento, date: r.fecha, rows: [], targetEventId: existing ? existing.id : '__new__' };
+            }
+            groups[key].rows.push(r);
+          });
+          state.csvImport = { totalRows: dataRows.length, invalid: invalid, groups: groups };
+          render();
+        };
+        reader.readAsText(f);
+      });
+    }
+    if (state.adminTab === 'ajustes') {
+      var jsonInput = document.getElementById('jsonFileInput');
+      if (jsonInput) jsonInput.addEventListener('change', function(e){
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          try {
+            var json = JSON.parse(String(reader.result));
+            state.data = normalizeData(json);
+            persistLocal();
+            notify('data.json cargado correctamente');
+            render();
+          } catch(err) { notify('El archivo no es un JSON válido', 'error'); }
+        };
+        reader.readAsText(f);
+      });
+    }
+    if (state.adminTab === 'cuentas') {
+      var accInput = document.getElementById('accountSearch');
+      if (accInput) accInput.addEventListener('input', function(){
+        state.accountQuery = accInput.value;
+        var focusPos = accInput.selectionStart;
+        render();
+        var again = document.getElementById('accountSearch');
+        if (again) { again.focus(); again.setSelectionRange(focusPos, focusPos); }
+      });
+    }
+  }
+}
+
+/* ============================================================
+   INICIALIZACIÓN
+   ============================================================ */
+(async function init(){
+  try { state.trainerCode = localStorage.getItem(SESSION_KEY) || null; } catch(e) {}
+  await loadData();
+  render();
+})();
+
+})();
+</script>
+</body>
+</html>
